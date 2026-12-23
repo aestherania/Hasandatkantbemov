@@ -3,13 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lyric video</title>
+<title>Do u wanna see it?</title>
 <style>
-html,body{margin:0;height:100%;background:#000}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+#ask{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:36px;padding:24px;background:#8fd3e8;color:#14301a;font-family:system-ui,sans-serif;text-align:center}
+h1{margin:0;font-size:clamp(34px,9vw,60px);line-height:1.1}
+.row{display:flex;gap:20px}
+button{width:120px;height:60px;border:0;border-radius:12px;font:700 22px system-ui,sans-serif;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+button:focus-visible{outline:4px solid #14301a;outline-offset:3px}
+#yes{background:#23702c;color:#fff}
+#no{background:#fff;color:#14301a}
+#no.run{position:fixed;transition:left .15s,top .15s}
 video{display:block;width:100%;height:100vh;height:100dvh;object-fit:contain}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<video src="video.mp4" controls playsinline preload="auto" aria-label="Lyric video"></video>
+<div id="ask">
+  <h1>Do u wanna see it?</h1>
+  <div class="row"><button id="yes">Yes</button><button id="no">No</button></div>
+</div>
+<video id="vid" src="video.mp4" controls playsinline preload="auto" aria-label="Video" hidden></video>
+<script>
+const ask = document.getElementById('ask'), yes = document.getElementById('yes');
+const no = document.getElementById('no'), vid = document.getElementById('vid');
+
+// Jump somewhere new on screen, away from the old spot and never on top of Yes
+function run() {
+  const w = no.offsetWidth, h = no.offsetHeight, pad = 16;
+  const old = no.getBoundingClientRect(), y = yes.getBoundingClientRect();
+  let left, top;
+  for (let i = 0; i < 200; i++) {
+    left = pad + Math.random() * (innerWidth - w - pad * 2);
+    top = pad + Math.random() * (innerHeight - h - pad * 2);
+    const far = Math.abs(left - old.left) > w || Math.abs(top - old.top) > h * 1.5;
+    const clear = left > y.right + 10 || left + w < y.left - 10 || top > y.bottom + 10 || top + h < y.top - 10;
+    if (far && clear) break;
+  }
+  if (!no.classList.contains('run')) {
+    ask.append(no); // leave the row so it can move freely
+    no.classList.add('run');
+  }
+  no.style.left = left + 'px';
+  no.style.top = top + 'px';
+}
+no.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') run(); });
+no.addEventListener('pointerdown', e => { e.preventDefault(); run(); });
+no.addEventListener('click', e => { if (e.detail === 0) run(); }); // keyboard
+addEventListener('resize', () => { if (no.classList.contains('run')) run(); });
+
+yes.addEventListener('click', () => {
+  ask.hidden = true;
+  vid.hidden = false;
+  vid.play().catch(() => {}); // the play button is there if the browser refuses
+});
+</script>
 </body>
 </html>
